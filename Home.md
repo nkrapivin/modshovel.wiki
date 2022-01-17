@@ -27,7 +27,9 @@ When the game boots, ModShovel will hook certain engine functions and wait until
 
 Once the engine has executed all global scripts, and tries to load the first room, LibModShovel will load a file called `main.lua`.
 
-In this file you can place event hooks on objects, or make your own object, make an event in it, and place it into the first room before it's loaded.
+You usually `require()` other Lua files from that one, to not clutter the main file.
+
+Then in modules you can place event hooks on objects, or make your own object, make an event in it, and place it into the first room before it's loaded.
 
 As such, please don't do any room related stuff except for `room_instance_add` and getting `room_first`, only. those. two.
 
@@ -266,24 +268,186 @@ This function works like a with statement, but not quite.
 
 The first argument can be either a struct reference, an object index, an instance id, `nil`, `noone`, `all`, basically the thing in brackets in a regular with() statement in GML.
 
-The second argument is a function that will be called on every iteration of the with() loop, it gets three arguments:
-rSelf - reference to the instance/struct you're with()ing with
-rOther - reference to the instance/struct that called `LMS.Api.with` (just like in GML basically)
-i - an index that starts at `1` and increments on every loop iteration
+If the argument is `nil` or `noone` the function will do nothing (and won't cause an error), just like the with() statement in GML.
+
+The second argument is a function that will be called on every iteration of the with() loop, it gets three arguments (in left to right order):
+
+- `rSelf` - reference to the instance/struct you're with()ing with.
+- `rOther` - reference to the instance/struct that called `LMS.Api.with` (just like in GML).
+- `i` - an index that starts at `1` and increments on every with loop iteration. may be useful.
+
+Destroying `rSelf` or `rOther` while inside of a with() statement may cause glitches.
+
+To do `continue;` in a `with()` statement, `return 0`, to stop the with() loop completely (skipping all next iterations), `return 1`.
+
+Returning nothing will do an implicit `continue;` (i.e. go to the next object)
 
 Usage:
 
 GML:
 ```gml
 myinstvar = 234;
-with (obj_some) {
+global.lolwhat = "i need a hug";
+
+with (oSome) {
     x = 123; // touches self
     y = other.myinstvar; // touches self and gets value from other.
+    test = global.lolwhat; // touches self and gets from global
+    other.myinstvar = "a string now!"; // touches other
 }
 ```
 
 Lua:
 ```lua
--- TODO!
+rSelf.myinstvar = 234
+LMS.Global.lolwhat = "i need a hug"
+
+LMS.Api.with(LMS.Constants.oSome, (function(rSelf, rOther, i) -- declare an anonymous function
+    rSelf.x = 123 -- touches self
+    rSelf.y = rOther.myinstvar -- touches self and gets value from other.
+    rSelf.test = LMS.Global.lolwhat -- touches self and gets from global
+    rOther.myinstvar = "a string now!" -- touches other
+end))
 ```
 
+## LMS.Api.createAsyncEvent
+
+Takes two arguments:
+- `map` DS Map index (usually from `LMS.Runtime.ds_map_create()`)
+- `subtype` Async Event subtype constant (usually from `LMS.Constants.`)
+
+For `subtype` values see this page:
+
+https://manual-en.yoyogames.com/#t=GameMaker_Language%2FGML_Reference%2FAsset_Management%2FObjects%2FObject_Events%2Fevent_perform.htm
+
+This works exactly like the function provided by `RegisterCallbacks` if you've ever made native DLL GM extensions.
+
+You give it a DS Map (must exist!) and an async event subtype, then on the next frame it'll make an async event where `async_load` will be your DS map.
+
+After the event finishes for all objects, that DS Map will be automatically destroyed by GameMaker.
+
+You must not destroy the DS map yourself before the event executes, or you'll crash the game.
+
+Just ignore the DS map once you create an event.
+
+Useful if you want to push fake Steam/SaveLoad events to the game.
+
+You can also use this to exchange data between mods although... why???
+
+Usage:
+
+Lua:
+```lua
+local m = LMS.Runtime.ds_map_create()
+LMS.Runtime.ds_map_add(m, "event_type", "hello from modshovel!")
+LMS.Api.createAsyncEvent(m, LMS.Constants.ev_social) -- 'Async - Social' event
+m = -1
+-- the DS map becomes owned by GameMaker
+-- and will be freed automatically after the async event dispatches so we better unset our index.
+
+-- somewhere in some async social event hook:
+function myself.AsyncSocial(rSelf, rOther)
+    local aload = LMS.Builtin.async_load
+    print("-- async social --")
+    print("event_type = " .. tostring(LMS.Runtime.ds_map_find_value(aload, "event_type")))
+    print("-- async social end --")
+end
+```
+
+## LMS.Api.createEventHook
+
+This is the funniest function, allows to either create or place a hook on an object event.
+
+It will not work correctly if there are existing instances of the object you're trying to hook, so either do any hooks before room start, or ensure that no instances of that object exist.
+
+The arguments:
+
+- `obj` the object index of the object you want to hook, either one from `LMS.Constants.` or `LMS.Runtime.object_add()`
+- `evtype` the type of the event (`ev_` constant), e.g. Draw, Step or Create.
+- `evsubtype` the subtype of the event (`ev_` constant), e.g. Draw Begin, Step End, or an object index for collision events.
+- `hooktype` a string, must be either `"before"` or `"after"`, more hook types may be added later.
+- `func` the function you wish to execute, it accepts two arguments, see below.
+
+The arguments that `func` receives:
+
+- `rSelf` reference to the self.
+- `rOther` reference to other, in collision events this is the object that collided with you, otherwise it's identical to `rSelf` (interally `rSelf` is just duplicated)
+
+The valid constants for `evtype` and `evsubtype` can be found here:
+
+https://manual-en.yoyogames.com/#t=GameMaker_Language%2FGML_Reference%2FAsset_Management%2FObjects%2FObject_Events%2Fevent_perform.htm
+
+(keep in mind that in ModShovel they're all stored in the `LMS.Constants` table)
+
+The function returns `nil` on a fatal error (object index is invalid?) and a unique hook identifier on success, the identifier cannot be used as of now (it's a key for the `LMS.Garbage` table but god forbid you touch that 😒).
+
+If an event does not exist for that object, a dummy event class will be allocated. Just enough to make it work.
+
+Keep in mind that `self` and `other` are also managed internally by ModShovel for GML function calls, so messing with those may break things.
+
+For example if you do `rSelf = 123` then call a GameMaker function it'll still use the `rSelf` that got passed to you originally, since it's cached internally.
+
+with() loops also have their `self` and `other` managed properly as you'd expect from GML.
+
+Destroying an instance and accessing it's variables via `rSelf.something` afterwards may crash the game.
+
+Usage:
+
+Lua:
+
+```lua
+-- define events here:
+LMS.Api.createEventHook(myself.obj, LMS.Constants.ev_create, 0, "before", myself.Create)
+LMS.Api.createEventHook(myself.obj, LMS.Constants.ev_step, 0, "after", myself.Step)
+LMS.Api.createEventHook(myself.obj, LMS.Constants.ev_draw, LMS.Constants.ev_draw_end, "after", myself.DrawEnd)
+LMS.Api.createEventHook(myself.obj, LMS.Constants.ev_other, LMS.Constants.ev_social, "before", myself.AsyncSocial)
+```
+
+## Event hook mechanics
+
+All hooks are processed in a FIFO manner (or a queue, if you will).
+
+Meaning the hook that's registered first, will be called first.
+
+The hook routine works like this:
+
+- obtain info about current event, set self/other/array owner context and backup previous values
+  - loop (i=1, #beforeHookTable)
+    - call beforeHookTable[i] hook if not nil, observe the return value, `continue;` if none, otherwise:
+      - obtain first return value as a number, pop all other return values
+      - if number has flag `fSkipNextHook`, increment `i` thus skipping the next hook
+      - if number has flag `fSkipOriginal`, do not call the original method, **this decision lasts till the end of the event and cannot be cancelled**
+      - if number has flag `fSkipAfterHook`, do not call after hooks, **this decision lasts till the end of the event and cannot be cancelled**
+      - if number has flag `fSkipQueue`, stop executing before hooks (break out of the loop)
+    - increment i
+  - call original if exists and `fSkipOriginal` flag was not set.
+  - loop(i=1, #afterHookTable) if flag `fSkipAfterHook` was not set
+    - call afterHookTable[i] hook if not nil, observe the return value, `continue;` if none, otherwise:
+      - obtain first return value as a number, pop all other return values
+      - if number has flag `fSkipNextHook`, increment `i` thus skipping the next hook
+      - if number has flag `fSkipOriginal`, no-op since we're already past the original
+      - if number has flag `fSkipAfterHook`, no-op since we're already in an after hook loop
+      - if number has flag `fSkipQueue`, stop executing after hooks (break out of the loop)
+    - increment i
+- restore the previous self/other/array owner context
+- return
+
+The `f` bitflags are in the `LMS.Api.` object.
+
+Meaning you do `return LMS.Api.fSkipOriginal|LMS.Api.fSkipAfterHook` in a `before` hook to skip both all after hooks and the original.
+
+`return 0` will do nothing, so will `return nil` or just a `return`.
+
+## Shovel... Knight..?
+
+Haven't talked about game-specific stuff because.... I don't know!
+
+That's the neat part, *you* will get to poke at all the game scripts!
+
+*You* will become a part of the great SK:PD reverse engineering effort!
+
+I only know how GameMaker Studio runtime works, dunno about the game.
+
+What I do know is that it's using Scribble v6.0 and Input... vsomething? by JujuAdams, they are both open source so peek at them.
+
+Also do check the example script.
