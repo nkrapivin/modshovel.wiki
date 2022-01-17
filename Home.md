@@ -16,7 +16,7 @@ This is a list of what's currently broken or not implemented:
 
 - Ability to pass Lua functions as methods to GML. (getting GML methods from Lua will work, a one-way wrapper will be generated)
 - Ability to construct GML structs from Lua. (except for GML functions or scripts that *return* structs)
-- Ability to hook GML scripts/methods, runtime functions, or built-in variables. (not sure about scripts, but everything else is too dangerous)
+- Ability to hook GML runtime functions, or built-in variables. (too dangerous)
 - Implicit conversion between native Lua tables and Arrays/Structs. (since both structs and arrays are 'tables', I have no idea how to handle that)
 
 As for now, you can write a helper that will call `array_create` and then copy all stuff from a Lua table to the GML array wrapper.
@@ -406,6 +406,31 @@ LMS.Api.createEventHook(myself.obj, LMS.Constants.ev_draw, LMS.Constants.ev_draw
 LMS.Api.createEventHook(myself.obj, LMS.Constants.ev_other, LMS.Constants.ev_social, "before", myself.AsyncSocial)
 ```
 
+### LMS.Api.createScriptHook
+
+Arguments:
+- `scriptIndex` a script INDEX from `LMS.Constants`, NOT A SCRIPT REF FROM `LMS.Scripts`!
+- `hooktype` a string, either `before` or `after`
+- `func` function to be executed.
+
+Arguments that `func` gets:
+- `rSelf` reference to self inside the script
+- `rOther` reference to other inside the script
+- `tArgs` a Lua table with script arguments
+- `Result` the current return value (in `Before` hooks it's either `0` or `nil` since the original wasn't called yet!)
+
+Returns a unique hook id on success, throws an error on failure.
+
+### LMS.Api.signalScriptAction
+
+Takes a bitflag value, works exactly like `return (BitFlags)` inside an event hook, except it's for scripts only.
+
+So to skip the next hook and after hooks inside a script hook you call
+
+```lua
+LMS.Api.signalScriptAction(LMS.Api.fSkipOriginal|LMS.Api.fSkipAfterHook)
+```
+
 ### Event hook mechanics
 
 All hooks are processed in a FIFO manner (or a queue, if you will).
@@ -440,6 +465,57 @@ The `f` bitflags are in the `LMS.Api.` object.
 Meaning you do `return LMS.Api.fSkipOriginal|LMS.Api.fSkipAfterHook` in a `before` hook to skip both all after hooks and the original.
 
 `return 0` will do nothing, so will `return nil` or just a `return`.
+
+### Script hook mechanics
+
+The execution order is the same as in event hooks.
+
+The hook routine however is a tad bit different:
+
+- obtain info about current event, set self/other/array owner context and backup previous values
+  - loop (i=1, #beforeHookTable)
+    - prepare a reference table with arguments (tArgs)
+    - reset signalScriptAction flags
+    - call beforeHookTable[i] hook if not nil:
+      - observe the number set by signalScriptAction:
+      - if number has flag `fSkipNextHook`, increment `i` thus skipping the next hook
+      - if number has flag `fSkipOriginal`, do not call the original script, **this decision lasts till the end of the script and cannot be cancelled**
+      - if number has flag `fSkipAfterHook`, do not call after hooks, **this decision lasts till the end of the script and cannot be cancelled**
+      - if number has flag `fSkipQueue`, stop executing before hooks (break out of the loop)
+      - if we didn't break or skip, only then:
+      - copy the returned value into a temp result variable
+      - copy the arguments from tArgs into temp variables
+      - prepare for the next iteration, pop the ref table (if possible)
+    - increment i
+  - call original if exists and `fSkipOriginal` flag was not set, with arguments that could've been modified by Before hooks or not.
+  - loop(i=1, #afterHookTable) if flag `fSkipAfterHook` was not set
+    - prepare a reference table with arguments (tArgs)
+    - reset signalScriptAction flags
+    - call afterHookTable[i] hook if not nil, observe the return value, `continue;` if none, otherwise:
+      - observe the number set by signalScriptAction:
+      - if number has flag `fSkipNextHook`, increment `i` thus skipping the next hook
+      - if number has flag `fSkipOriginal`, ignore (original has already been called or not)
+      - if number has flag `fSkipAfterHook`, ignore (we're already in after hooks)
+      - if number has flag `fSkipQueue`, stop executing after hooks (break out of the loop)
+      - if we didn't break or skip, only then:
+      - copy the returned value into a temp result variable
+      - copy the arguments from tArgs into temp variables
+      - prepare for the next iteration, pop the ref table (if possible)
+    - increment i
+- restore the previous self/other/array owner context
+- deallocate temp argument array
+- reset signalScriptAction flags
+- return the temp result
+
+A hook script function must always return some result, it can either be the `Result` argument or your own result.
+
+Returning a different result than what was passed only makes sense in `After` hooks, since the original will overwrite any Result set by `Before` hooks.
+
+But... if you have to return a result... how do you skip hooks?
+
+To signal that you want to change the hook order, use the `LMS.Api.signalScriptAction` function.
+
+It works exactly like `return (BitFlagsHere)` from an event.
 
 ## Shovel... Knight..?
 
