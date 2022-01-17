@@ -310,7 +310,7 @@ LMS.Api.with(LMS.Constants.oSome, (function(rSelf, rOther, i) -- declare an anon
 end))
 ```
 
-## LMS.Api.createAsyncEvent
+### LMS.Api.createAsyncEvent
 
 Takes two arguments:
 - `map` DS Map index (usually from `LMS.Runtime.ds_map_create()`)
@@ -354,7 +354,7 @@ function myself.AsyncSocial(rSelf, rOther)
 end
 ```
 
-## LMS.Api.createEventHook
+### LMS.Api.createEventHook
 
 This is the funniest function, allows to either create or place a hook on an object event.
 
@@ -403,7 +403,7 @@ LMS.Api.createEventHook(myself.obj, LMS.Constants.ev_draw, LMS.Constants.ev_draw
 LMS.Api.createEventHook(myself.obj, LMS.Constants.ev_other, LMS.Constants.ev_social, "before", myself.AsyncSocial)
 ```
 
-## Event hook mechanics
+### Event hook mechanics
 
 All hooks are processed in a FIFO manner (or a queue, if you will).
 
