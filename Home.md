@@ -117,7 +117,10 @@ print("My working directory is: " .. mydir) -- you can also use LMS.Runtime.show
 
 ## LMS.Version
 
-This is a Lua table that contains version information of ModShovel, as for now there's only one key `Date` which just returns the build date of ModShovel as a string.
+This is a Lua table that contains version information of ModShovel.
+
+- `Version` contains the build datetime stamp as a string.
+- `Debug` a boolean, `true` if ModShovel was built in a Debug configuration in Visual Studio.
 
 Usage:
 
