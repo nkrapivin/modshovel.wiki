@@ -14,10 +14,10 @@ This page is a documentation for the ModShovel API.
 
 This is a list of what's currently broken or not implemented:
 
-- Ability to pass Lua functions as methods to GML. (getting GML methods from Lua will work, a one-way wrapper will be generated)
-- Ability to construct GML structs from Lua. (except for GML functions or scripts that *return* structs)
+- Ability to pass Lua functions as methods from Lua to GML. (getting GML methods from GML to Lua will work, a one-way wrapper will be generated)
+- ~~Ability to construct GML structs from Lua. (except for GML functions or scripts that *return* structs)~~ Now possible to pass anonymous structs, but not typed ones. See below.
 - Ability to hook GML runtime functions, or built-in variables. (too dangerous)
-- Implicit conversion between native Lua tables and Arrays/Structs. (since both structs and arrays are 'tables', I have no idea how to handle that)
+- ~~Implicit conversion between native Lua tables and Arrays/Structs. (since both structs and arrays are 'tables', I have no idea how to handle that)~~ Now possible, *but*, see `Implicit table to array/struct conversion`.
 
 As for now, you can write a helper that will call `array_create` and then copy all stuff from a Lua table to the GML array wrapper.
 
@@ -34,6 +34,48 @@ Then in modules you can place event hooks on objects, or make your own object, m
 As such, please don't do any room related stuff except for `room_instance_add` and getting `room_first`, only. those. two.
 
 So uh... how do you actually do any of this? Well, all ModShovel stuff is implemented inside the `LMS` global table.
+
+## Implicit table to array/struct conversion
+
+When you pass a typical Lua table that was created in Lua to a GML function, the following conversion rules will be used:
+
+- If your table only contains number keys, a GML array will be created.
+- If your table has `nil` keys or keys that can't be `tostring()`ed, **an error will be thrown.**
+- Otherwise, all keys will be stringified and an anonymous struct will be created with the values.
+
+If you have nested tables inside the table, the same rules apply, recursively.
+
+Keep in mind that in Lua arrays start at one, but in GML they start at zero, so when making an array the keys (aka indexes) will be decremented by one.
+
+Also keep in mind that if you have 'holes' in your table (`nil` values), they _will be_ converted to GML `undefined`.
+
+If you don't wish to have holes, make a little helper function that will make a new table with no `nil` values.
+
+All arrays and structs are automatically garbage collected on the GameMaker side.
+
+Usage:
+
+Lua:
+
+```lua
+local t = { 1, 2, 3 }
+LMS.Runtime.show_message_async(t) -- will show an array
+```
+
+```lua
+local t = { a=123, b="a string!" }
+LMS.Runtime.show_message_async(t) -- will show a struct
+```
+
+```lua
+local t = { 0, 1, { a=456, c="789" } }
+LMS.Runtime.show_message_async(t) -- will show an array where third element is a struct
+```
+
+```lua
+local t = { 1, 2, nil, 10 }
+LMS.Runtime.show_message_async(t) -- will show an array where third element is undefined, fourth element will be 10
+```
 
 ## LMS.Runtime
 
