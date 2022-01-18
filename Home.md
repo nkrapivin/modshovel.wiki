@@ -77,6 +77,11 @@ local t = { 1, 2, nil, 10 }
 LMS.Runtime.show_message_async(t) -- will show an array where third element is undefined, fourth element will be 10
 ```
 
+```lua
+local t = { 1, 2, 10, nil }
+LMS.Runtime.show_message_async(t) -- will show an array with four elements, fourth element is undefined.
+```
+
 ## LMS.Runtime
 
 This is a Lua table that contains C closures (aka functions) that point to GML runtime functions (the ones explained on the docs).
