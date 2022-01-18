@@ -16,10 +16,8 @@ This is a list of what's currently broken or not implemented:
 
 - Ability to pass Lua functions as methods from Lua to GML. (getting GML methods from GML to Lua will work, a one-way wrapper will be generated)
 - ~~Ability to construct GML structs from Lua. (except for GML functions or scripts that *return* structs)~~ Now possible to pass anonymous structs, but not typed ones. See below.
-- Ability to hook GML runtime functions, or built-in variables. (too dangerous)
+- Ability to hook GML runtime functions, or built-in variables. (possible, but too dangerous)
 - ~~Implicit conversion between native Lua tables and Arrays/Structs. (since both structs and arrays are 'tables', I have no idea how to handle that)~~ Now possible, *but*, see `Implicit table to array/struct conversion`.
-
-As for now, you can write a helper that will call `array_create` and then copy all stuff from a Lua table to the GML array wrapper.
 
 ## Introduction
 
