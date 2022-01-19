@@ -328,6 +328,12 @@ Destroying `rSelf` or `rOther` while inside of a with() statement may cause glit
 
 To do `continue;` in a `with()` statement, `return 0`, to stop the with() loop completely (skipping all next iterations), `return 1`.
 
+Or you can also return constants `LMS.Api.fWithBreak` or `LMS.Api.fWithContinue`.
+
+`fWithBreak` will also stop the loop entirely, `fWithContinue` will skip to the next object.
+
+These constants only exist for code readability and there are no plans to introduce any special meaning for them other than what's already there.
+
 Returning nothing will do an implicit `continue;` (i.e. go to the next object)
 
 Usage:
@@ -466,6 +472,18 @@ Arguments that `func` gets:
 
 Returns a unique hook id on success, throws an error on failure.
 
+### LMS.Api.setHookFunction
+
+Arguments:
+- `hookid` a unique hook identifier returned by `createScriptHook` or `createEventHook`.
+- `callable` a new function or callable that should be called, or `nil` to "pause" the hook.
+
+This function will replace the Lua function that is to be called during the hook.
+
+If you pass `nil` as the second argument, that particular hook instance will be "paused" until you set a valid callable again.
+
+Returns a new unique hook id, as for now it's the same as `hookid` but this behavior may change in the future.
+
 ### LMS.Api.signalScriptAction
 
 Takes a bitflag value, works exactly like `return (BitFlags)` inside an event hook, except it's for scripts only.
@@ -509,7 +527,7 @@ The `f` bitflags are in the `LMS.Api.` object.
 
 Meaning you do `return LMS.Api.fSkipOriginal|LMS.Api.fSkipAfterHook` in a `before` hook to skip both all after hooks and the original.
 
-`return 0` will do nothing, so will `return nil` or just a `return`.
+`return 0` or `return LMS.Api.fSkipNone` will do nothing, so will `return nil` or just a `return`.
 
 ### Script hook mechanics
 
