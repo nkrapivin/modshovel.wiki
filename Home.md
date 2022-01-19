@@ -494,6 +494,12 @@ So to skip the next hook and after hooks inside a script hook you call
 LMS.Api.signalScriptAction(LMS.Api.fSkipOriginal|LMS.Api.fSkipAfterHook)
 ```
 
+### LMS.Api.fileWatch
+
+Tells the library to run a provided Lua callback every time a file in a provided directory changes.
+
+This function is not implemented yet, calling it will throw a Lua error.
+
 ### Event hook mechanics
 
 All hooks are processed in a FIFO manner (or a queue, if you will).
