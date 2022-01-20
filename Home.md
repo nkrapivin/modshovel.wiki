@@ -484,6 +484,14 @@ If you pass `nil` as the second argument, that particular hook instance will be 
 
 Returns a new unique hook id, as for now it's the same as `hookid` but this behavior may change in the future.
 
+Usage:
+
+Lua:
+
+```lua
+hook = LMS.Api.setHookFunction(hook, nil) -- pause the hook for now...
+```
+
 ### LMS.Api.signalScriptAction
 
 Takes a bitflag value, works exactly like `return (BitFlags)` inside an event hook, except it's for scripts only.
@@ -496,9 +504,47 @@ LMS.Api.signalScriptAction(LMS.Api.fSkipOriginal|LMS.Api.fSkipAfterHook)
 
 ### LMS.Api.fileWatch
 
-Tells the library to run a provided Lua callback every time a file in a provided directory changes.
+*This function is only implemented since v1.0.4.0!*
 
-This function is not implemented yet, calling it will throw a Lua error.
+Arguments:
+- `fulldirpath` Full path to a directory that has to be observed.
+- `callable` A callable or a function that will be called whenever a change happens and is thrown by the Windows API.
+
+If no arguments are specified, or the first argument is `nil`, it will ask Windows to throw any events it currently has queued.
+
+***As such, please call the function with no arguments every frame of the game so `callable` functions get called.***
+
+Sets up a Windows directory watcher to watch for any file changes in a specified directory asynchronously.
+
+This function will not watch recursively to save resources, and it will only watch for filename changes and write access operations.
+
+Returns a unique file watch handle.
+
+If an event ocurrs, `callable` will called with the following arguments:
+- `handle` a unique file watch handle
+- `data` a table:
+  - `action`, can be `added`, `removed`, `modified`, `renamedOldName` or `renamedNewName`, any other string is an error.
+  - `fileName` represents the filename behind the action, not a directory path, just the filename. Implying you preserve the directory path yourself.
+
+If a Lua syntax/code error happens inside the `callable` function, the game won't crash, instead, a stacktrace will be printed to the console and the event will be cancelled. Allowing you to fix the error, resave the file and try again.
+
+Sadly, if a GameMaker exception happens then you're out of luck, any GameMaker engine error will crash the game as usual, nothing I can do about that.
+
+For a usage example, see `watcher.lua` from the Release zip.
+
+### LMS.Api.setFileWatchFunction
+
+Arguments:
+- `handle` unique file watch handle
+- `callable` function or callable to be called, or `nil`.
+
+Allows to replace the function behind the `handle` file watch handle.
+
+Returns a unique file watch handle, for now it's the same as `handle` but it may be different in the future if I were to update the API spec.
+
+If `callable` is nil, all events will be silently ignored until you provide a valid callable/function again.
+
+For a usage example, see `watcher.lua` from the Release zip.
 
 ### Event hook mechanics
 
