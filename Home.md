@@ -14,10 +14,7 @@ This page is a documentation for the ModShovel API.
 
 This is a list of what's currently broken or not implemented:
 
-- Ability to pass Lua functions as methods from Lua to GML. (getting GML methods from GML to Lua will work, a one-way wrapper will be generated)
-- ~~Ability to construct GML structs from Lua. (except for GML functions or scripts that *return* structs)~~ Now possible to pass anonymous structs, but not typed ones. See below.
 - Ability to hook GML runtime functions, or built-in variables. (possible, but too dangerous)
-- ~~Implicit conversion between native Lua tables and Arrays/Structs. (since both structs and arrays are 'tables', I have no idea how to handle that)~~ Now possible, *but*, see `Implicit table to array/struct conversion`.
 
 ## Introduction
 
@@ -545,6 +542,25 @@ Returns a unique file watch handle, for now it's the same as `handle` but it may
 If `callable` is nil, all events will be silently ignored until you provide a valid callable/function again.
 
 For a usage example, see `watcher.lua` from the Release zip.
+
+### LMS.Api.setConsoleShow
+
+Arguments:
+- `doShow` true or false.
+
+Sets the `show` state of the debug console window.
+
+Passing true will show the window, false will hide it.
+
+This will not clear any text inside the window.
+
+Usage:
+
+Lua:
+```lua
+LMS.Api.setConsoleShow(false) -- hide the console
+LMS.Api.setConsoleShow(true) -- make it visible again
+```
 
 ### Event hook mechanics
 
