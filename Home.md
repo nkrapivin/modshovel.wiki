@@ -562,6 +562,24 @@ LMS.Api.setConsoleShow(false) -- hide the console
 LMS.Api.setConsoleShow(true) -- make it visible again
 ```
 
+### LMS.Api.clearConsole
+
+Arguments:
+- none
+
+Clears the console window.
+
+If the window is hidden, causes undefined behavior.
+
+### LMS.Api.setConsoleTitle
+
+Arguments:
+- `newtitle` a string
+
+Sets the new title for a console window.
+
+If the window is hidden, causes undefined behavior.
+
 ### Event hook mechanics
 
 All hooks are processed in a FIFO manner (or a queue, if you will).
