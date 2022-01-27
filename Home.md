@@ -543,6 +543,15 @@ If `callable` is nil, all events will be silently ignored until you provide a va
 
 For a usage example, see `watcher.lua` from the Release zip.
 
+Usage:
+
+Lua:
+
+```lua
+watcher_handle = LMS.Api.setFileWatchFunction(watcher_handle, nil) -- pause the file watcher events.
+watcher_handle = LMS.Api.setFileWatchFunction(watcher_handle, (function(myHandle, evData) print("hi ", myHandle, evData) end)) -- resume with a new function
+```
+
 ### LMS.Api.setConsoleShow
 
 Arguments:
@@ -557,6 +566,7 @@ This will not clear any text inside the window.
 Usage:
 
 Lua:
+
 ```lua
 LMS.Api.setConsoleShow(false) -- hide the console
 LMS.Api.setConsoleShow(true) -- make it visible again
@@ -571,6 +581,17 @@ Clears the console window.
 
 If the window is hidden, causes undefined behavior.
 
+Usage:
+
+Lua:
+
+```lua
+if not justthisonce then
+    justthisonce = true
+    LMS.Api.clearConsole() -- lol.
+end
+```
+
 ### LMS.Api.setConsoleTitle
 
 Arguments:
@@ -579,6 +600,14 @@ Arguments:
 Sets the new title for a console window.
 
 If the window is hidden, causes undefined behavior.
+
+Usage:
+
+Lua:
+
+```lua
+LMS.Api.setConsoleTitle("Hello there!")
+```
 
 ### Event hook mechanics
 
