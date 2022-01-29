@@ -366,6 +366,7 @@ end))
 Takes two arguments:
 - `map` DS Map index (usually from `LMS.Runtime.ds_map_create()`)
 - `subtype` Async Event subtype constant (usually from `LMS.Constants.`)
+- `bufferindex` **OPTIONAL, since 1.0.8.3** a buffer index that is present somewhere in the map as well.
 
 For `subtype` values see this page:
 
@@ -384,6 +385,14 @@ Just ignore the DS map once you create an event.
 Useful if you want to push fake Steam/SaveLoad events to the game.
 
 You can also use this to exchange data between mods although... why???
+
+**OPTIONAL, since 1.0.8.3**
+
+There's a third optional argument which is a buffer index.
+
+Once you pass a valid buffer, you must not destroy it yourself, it will be auto freed by GameMaker once the async event ends.
+
+Basically the same DS Map rules apply, although you must add the buffer index as a key into the ds map yourself.
 
 Usage:
 
@@ -607,6 +616,49 @@ Lua:
 
 ```lua
 LMS.Api.setConsoleTitle("Hello there!")
+```
+
+### LMS.Api.catchGMLExceptions
+
+***This function is only present in versions 1.0.8.3 and above!***
+
+Arguments:
+- `doCatch` a truthy value
+
+If the `doCatch` argument is 'truthy', GML exception handling will be enabled.
+
+If it's nil, false, 0, or 'falsy', it will be disabled.
+
+The function returns the previous state of the handler, true - was enabled previously, false - was disabled previously.
+
+Usage:
+
+Lua:
+
+```lua
+myself = { r=LMS.Runtime, s=LMS.Scripts, c=LMS.Constants, v=LMS.Version, b=LMS.Builtin, a=LMS.Api }
+
+function myself.__msgh__(_err_)
+    print("-- Exception: ", tostring(_err_))
+    print(_err_.longMessage)
+    return _err_
+end
+
+function myself.__init__(m)
+    m.a.catchGMLExceptions(true)
+    
+    local ranOk, ret = xpcall(m.r.buffer_write, myself.__msgh__, -1234, -1235, -1236)
+    if ranOk == false then
+        print("Uh oh, see output above...")
+    else
+        print("Called ok! ret=" .. tostring(ret))
+    end
+    
+    m.a.catchGMLExceptions(false)
+end
+
+myself:__init__()
+return myself
 ```
 
 ### Event hook mechanics
