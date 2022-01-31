@@ -400,8 +400,14 @@ Lua:
 ```lua
 local m = LMS.Runtime.ds_map_create()
 LMS.Runtime.ds_map_add(m, "event_type", "hello from modshovel!")
+--[[ **OPTIONAL, since 1.0.8.3**
+local b = LMS.Runtime.buffer_create(1, LMS.Constants.buffer_grow, 1)
+LMS.Runtime.buffer_write(b, LMS.Constants.buffer_string, "Hello, this is data for some async event")
+LMS.Runtime.ds_map_add(m, "buffer", b) -- do not forget.
+LMS.Api.createAsyncEvent(m, LMS.Constants.ev_social, b) -- also pass the buffer index
+]]--
 LMS.Api.createAsyncEvent(m, LMS.Constants.ev_social) -- 'Async - Social' event
-m = -1
+m = -1 -- b = -1
 -- the DS map becomes owned by GameMaker
 -- and will be freed automatically after the async event dispatches so we better unset our index.
 
@@ -477,6 +483,18 @@ Arguments that `func` gets:
 - `Result` the current return value (in `Before` hooks it's either `0` or `nil` since the original wasn't called yet!)
 
 Returns a unique hook id on success, throws an error on failure.
+
+Usage:
+
+Lua:
+
+```lua
+-- let's assume
+-- myself is a table
+-- {After;Before}_scribble_cache are functions inside the myself table.
+my_script_hook = LMS.Api.createScriptHook(LMS.Constants.scribble_cache, "after", myself.After_scribble_cache)
+my_script_hook_b = LMS.Api.createScriptHook(LMS.Constants.scribble_cache, "before", myself.Before_scribble_cache)
+```
 
 ### LMS.Api.setHookFunction
 
@@ -589,6 +607,8 @@ Arguments:
 Clears the console window.
 
 If the window is hidden, causes undefined behavior.
+
+It's not recommended that you call this function in a loop or every frame.
 
 Usage:
 
