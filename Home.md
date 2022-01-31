@@ -6,7 +6,7 @@ This page is a documentation for the ModShovel API.
 
 (also intermediate knowledge of Lua, especially of tables and why they're awful, e.g. ambiguity between key types)
 
-- As of right now, the scripting implementation is based on Lua 5.4.3, there are no plans to change the language itself, but if a new minor update of Lua gets released, I will upgrade to it.
+- As of right now, the scripting implementation is based on Lua 5.4.4, there are no plans to change the language itself, but if a new minor update of Lua gets released, I will upgrade to it.
 
 - Unlike in NetMission Engine, no parts of the Lua API are 'disabled' or 'nil'd out, the entire standard Lua library is available to you, both with `os` and `debug`. So PLEASE make sure that the mod is not malicious, it can easily drop an executable to your computer and run it, even with admin privs. (because the `uacme` joke exists...)
 
@@ -439,7 +439,7 @@ https://manual-en.yoyogames.com/#t=GameMaker_Language%2FGML_Reference%2FAsset_Ma
 
 (keep in mind that in ModShovel they're all stored in the `LMS.Constants` table)
 
-The function returns `nil` on a fatal error (object index is invalid?) and a unique hook identifier on success, the identifier cannot be used as of now (it's a key for the `LMS.Garbage` table but god forbid you touch that 😒).
+The function returns `nil` on a fatal error (object index is invalid?) and a unique hook identifier on success, the identifier can be used to overwrite the hook function that will be called.
 
 If an event does not exist for that object, a dummy event class will be allocated. Just enough to make it work.
 
