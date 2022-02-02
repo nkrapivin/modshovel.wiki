@@ -1,3 +1,11 @@
+# DEPRECATED
+
+As announced in February 2022 YCG Presents blogpost, Pocket Dungeon will get official modding support plus multiplayer plus DLCs, which makes this entire project deprecated. I cannot guarantee that ModShovel will function on any Pocket Dungeon builds newer than the Windows Steam Ver 1.0.3 32bit build.
+
+If it doesn't run on versions newer than that, it's not my problem.
+
+Overall that's a good thing. Thx YCG.
+
 # Welcome to the ModShovel wiki!
 
 This page is a documentation for the ModShovel API.
